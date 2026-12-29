@@ -14,6 +14,16 @@ local function wrapReport(...)
 end
 
 --[[
+ * Copies vectors and angles. Wire passes them by reference between
+ * the connected entities, so changing the original affects everyone
+]]
+local function wrapCopy(vD)
+  if(isvector(vD)) then return Vector(vD) end
+  if(isangle(vD)) then return Angle(vD) end
+  return vD -- Other types are used directly
+end
+
+--[[
  * Helper routine factory for `WirePostEntityPaste`
  * Returns wire specific and related entity picker
  * tC > Created entity set by the duplicator
@@ -64,7 +74,7 @@ local function wrapSetupPorts(oE, sF, bL, ...)
     end -- The wire method can process only one port description at a time
   else -- The wiremod method can process multiple ports in one call
     local bS, sE = pcall(WireLib[sF], oE, tN, tT, tD)
-    if(not bS) then oE:WireError("Error", sF, iD, bL, sE); return oE end
+    if(not bS) then oE:WireError("Error", sF, nD, bL, sE); return oE end
   end; return oE -- Coding effective API. Must always return reference to self
 end
 
@@ -234,7 +244,7 @@ end
 function ENT:WireRead(sN, bC)
   if(not WireLib) then return nil end; local tP, sP = self:WireIndex("Inputs", sN)
   if(tP == nil) then self:WireError("Input missing", sN, bC); return nil end
-  if(bC) then return (IsValid(tP.Src) and tP.Value or nil) end; return tP.Value
+  if(bC and not IsValid(tP.Src)) then return nil end; return wrapCopy(tP.Value)
 end
 
 --[[
@@ -255,7 +265,7 @@ function ENT:WireWrite(sN, vD, bT)
       self:WireError("Zero mismatch", sN, vD, bT, sT, vZ); return self end
     local sD, sZ = type(vD), type(vZ); if(sD ~= sZ) then -- Compare types
       self:WireError("Type mismatch", sN, vD, bT, sT, sD, sZ); return self end
-  end; WireLib.TriggerOutput(self, sP, vD); return self
+  end; WireLib.TriggerOutput(self, sP, wrapCopy(vD)); return self
 end
 
 function ENT:WireCreateInputs(...)

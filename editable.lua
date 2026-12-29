@@ -91,7 +91,7 @@ end
  * sek > The key being automatically selected on creation
 ]]
 function ENT:EditableSetCombo(def, sek)
-  local info = wrapGetInfo(ent)
+  local info = wrapGetInfo(self)
   if(not info) then return self end
   local se = ((sek ~= nil) and sek or nil)
   local df = ((def ~= nil) and tostring(def or "") or nil)
